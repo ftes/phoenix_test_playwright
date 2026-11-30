@@ -39,7 +39,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ftes/ci/setup@7db7a6e4800a50f03f6d57ac787fc9b8c9912ebe # v1.0.18
+      - uses: ftes/ci/setup@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
         id: setup
       - name: Check Formatting
         run: mix format --check-formatted
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ftes/ci/setup@7db7a6e4800a50f03f6d57ac787fc9b8c9912ebe # v1.0.18
+      - uses: ftes/ci/setup@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
         id: setup
       - name: Build docs without warnings
         run: mix docs --warnings-as-errors
@@ -142,7 +142,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ftes/ci/setup@7db7a6e4800a50f03f6d57ac787fc9b8c9912ebe # v1.0.18
+      - uses: ftes/ci/setup@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
         id: setup
         with:
           lane: ${{ matrix.lane }}
