@@ -69,6 +69,7 @@ jobs:
     if: needs.infer.outputs.artifact != ''
     runs-on: ${{ vars.RUNNER == 'github' && 'ubuntu-26.04' || 'ubicloud-standard-4-ubuntu-2604' }}
     timeout-minutes: 60
+    # Enforced by GitHub's cache service, independently of the setup action's cache flag.
     cache-mode: none
     permissions:
       contents: read
@@ -93,7 +94,7 @@ jobs:
       artifact: ${{ steps.seal.outputs.artifact-id }}
     steps:
       - *checkout
-      - uses: ftes/ci/setup@d5f6d53dd37e7868760477f16b18e72cb184867f
+      - uses: ftes/ci/setup@7db7a6e4800a50f03f6d57ac787fc9b8c9912ebe # v1.0.18
         with:
           cache: "false"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -125,6 +126,7 @@ jobs:
           sealed-tree: ${{ steps.normalize.outputs.tree }}
 
   publish:
+    # If the base moves during PR creation, the shared publisher fails and a maintainer inspects the PR.
     needs: verify
     if: needs.verify.result == 'success' && needs.verify.outputs.artifact != ''
     runs-on: ubuntu-24.04
