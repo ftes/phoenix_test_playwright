@@ -38,9 +38,8 @@ defmodule PhoenixTest.Playwright.CookieArgs do
   @spec from_cookie(cookie(), String.t() | nil) :: playwright_cookie_args()
   def from_cookie(cookie, base_url \\ nil) do
     cookie
-    |> ensure_value_is_valid_plug_conn_cookie()
-    |> ensure_url_or_domain_path(base_url)
-    |> plug_cookie_fields_to_playwright_cookie_fields()
+    |> Keyword.update(:value, "", &plug_cookie_value(cookie, &1))
+    |> to_playwright_cookie(base_url)
   end
 
   @doc """
@@ -49,26 +48,39 @@ defmodule PhoenixTest.Playwright.CookieArgs do
   @spec from_session_options(cookie(), Keyword.t(), String.t() | nil) :: playwright_cookie_args()
   def from_session_options(cookie, session_options, base_url \\ nil) do
     cookie
-    |> ensure_value_is_valid_session_cookie(session_options)
-    |> ensure_session_cookie_name(session_options)
+    |> Keyword.update(:value, "", &session_cookie_value(&1, session_options))
+    |> Keyword.put_new(:name, session_options[:key])
+    |> to_playwright_cookie(base_url)
+  end
+
+  # The value as Plug signs or encrypts it, per the cookie's options.
+  defp plug_cookie_value(cookie, value) do
+    opts = Keyword.take(cookie, [:domain, :encrypt, :extra, :http_only, :max_age, :path, :secure, :sign, :same_site])
+    name = cookie[:name]
+    Conn.put_resp_cookie(pseudo_conn(), name, value, opts).resp_cookies[name].value
+  end
+
+  # The session cookie's value for a session holding the map `value`.
+  defp session_cookie_value(value, session_options) do
+    name = session_options[:key]
+
+    %Conn{cookies: %{^name => cookie_value}} =
+      pseudo_conn()
+      |> Session.call(Session.init(session_options))
+      |> Conn.fetch_session()
+      |> then(&Enum.reduce(value, &1, fn {key, val}, conn -> Conn.put_session(conn, key, val) end))
+      |> Conn.fetch_cookies(signed: [name], encrypted: [name])
+      |> Conn.send_resp(200, "")
+
+    cookie_value
+  end
+
+  defp to_playwright_cookie(cookie, base_url) do
+    cookie
     |> ensure_url_or_domain_path(base_url)
-    |> plug_cookie_fields_to_playwright_cookie_fields()
-  end
-
-  defp ensure_value_is_valid_plug_conn_cookie(cookie) do
-    Keyword.update(cookie, :value, "", fn value ->
-      opts = Keyword.take(cookie, [:domain, :encrypt, :extra, :http_only, :max_age, :path, :secure, :sign, :same_site])
-      name = cookie[:name]
-      Conn.put_resp_cookie(pseudo_conn(), name, value, opts).resp_cookies[name].value
-    end)
-  end
-
-  defp ensure_value_is_valid_session_cookie(cookie, session_options) do
-    Keyword.update(cookie, :value, "", fn value ->
-      name = session_options[:key]
-      %Conn{cookies: %{^name => cookie_value}} = build_pseudo_conn_with_session(value, session_options)
-      cookie_value
-    end)
+    |> put_expires_if_max_age()
+    |> Keyword.take(@playwright_cookie_fields)
+    |> Map.new(&playwright_cookie_field/1)
   end
 
   # Playwright takes a url, or a domain and path. Without a url or domain, a cookie goes to the
@@ -93,17 +105,6 @@ defmodule PhoenixTest.Playwright.CookieArgs do
 
   defp base_uri(base_url), do: URI.parse(base_url || Application.fetch_env!(:phoenix_test, :base_url))
 
-  defp build_pseudo_conn_with_session(value, session_options) do
-    name = session_options[:key]
-
-    pseudo_conn()
-    |> Session.call(Session.init(session_options))
-    |> Conn.fetch_session()
-    |> put_map_value_in_session(value)
-    |> Conn.fetch_cookies(signed: [name], encrypted: [name])
-    |> Conn.send_resp(200, "")
-  end
-
   # A conn just complete enough for Plug to sign, encrypt and send cookies.
   defp pseudo_conn do
     otp_app = Application.get_env(:phoenix_test, :otp_app)
@@ -116,23 +117,6 @@ defmodule PhoenixTest.Playwright.CookieArgs do
       remote_ip: {127, 0, 0, 1},
       secret_key_base: secret_key_base
     }
-  end
-
-  defp put_map_value_in_session(plug_conn, value) do
-    Enum.reduce(value, plug_conn, fn {key, val}, plug_conn ->
-      Conn.put_session(plug_conn, key, val)
-    end)
-  end
-
-  defp ensure_session_cookie_name(cookie, session_options) do
-    Keyword.put_new(cookie, :name, session_options[:key])
-  end
-
-  defp plug_cookie_fields_to_playwright_cookie_fields(cookie) do
-    cookie
-    |> put_expires_if_max_age()
-    |> Keyword.take(@playwright_cookie_fields)
-    |> Map.new(&playwright_cookie_field/1)
   end
 
   defp playwright_cookie_field({:http_only, value}), do: {:httpOnly, value}
