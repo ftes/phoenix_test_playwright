@@ -34,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           fetch-depth: 0
       - name: Dismiss superseded verdicts
@@ -45,14 +46,33 @@ jobs:
         uses: ftes/ci/opencode-auth@41939eef91514e8ac6b33a1d6e7923edc42f4628 # v1.0.14
         with:
           client-id: ${{ vars.OPENCODE_CLIENT_ID }}
-      - name: Switch to the reviewed commit
+      - name: Select the review checkout
+        id: checkout
         env:
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: git switch --detach "$HEAD"
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          [[ "$HEAD" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$BRANCH" == opencode/nightly-* || "$BRANCH" == claude/nightly-* ]]; then
+            echo "diff-only=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git cat-file -e "$HEAD^{commit}" 2>/dev/null; then
+            git fetch --no-tags origin "$HEAD"
+          fi
+          nightly_authors=$(git log --format=%ae --fixed-strings \
+            --grep='Nightly improvement verified with mix check.' "HEAD..$HEAD")
+          if grep -Fxq '219766164+opencode-agent[bot]@users.noreply.github.com' <<< "$nightly_authors"; then
+            echo "diff-only=true" >> "$GITHUB_OUTPUT"
+          else
+            git switch --detach "$HEAD"
+          fi
       - name: Set up toolchain and deps
+        if: steps.checkout.outputs.diff-only != 'true'
         continue-on-error: true
         uses: ftes/ci/setup@41939eef91514e8ac6b33a1d6e7923edc42f4628 # v1.0.14
       - name: Fetch Playwright source
+        if: steps.checkout.outputs.diff-only != 'true'
         continue-on-error: true
         run: mix phoenix_test_playwright.playwright_source
       - name: Review and publish
@@ -62,5 +82,7 @@ jobs:
           model-token: ${{ steps.auth.outputs.token }}
           guidance: |
             CI covers formatting, Credo, compilation warnings, Dialyzer, the docs build, and tests.
-            Review Playwright behavior against the pinned upstream sources in `tmp/playwright-*`.
+            ${{ steps.checkout.outputs.diff-only == 'true' &&
+              'This review stays on the trusted checkout. Use the PR diff for candidate code; upstream sources were not downloaded.' ||
+              'Review Playwright behavior against the pinned upstream sources in tmp/playwright-*.' }}
             User-visible changes need a CHANGELOG.md entry; CI and internal changes do not.

@@ -56,7 +56,10 @@ jobs:
 
   command:
     needs: gate
-    if: needs.gate.outputs.run == 'true'
+    if: >-
+      needs.gate.outputs.run == 'true' &&
+      !startsWith(needs.gate.outputs.branch, 'opencode/nightly-') &&
+      !startsWith(needs.gate.outputs.branch, 'claude/nightly-')
     runs-on: ${{ vars.RUNNER == 'github' && 'ubuntu-26.04' || 'ubicloud-standard-2-ubuntu-2604' }}
     timeout-minutes: 60
     concurrency:
@@ -76,6 +79,20 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           fetch-depth: 0
+      - name: Bind the command to a head without unmerged nightly commits
+        id: target
+        if: needs.gate.outputs.pr == 'true'
+        env:
+          BRANCH: ${{ needs.gate.outputs.branch }}
+        run: |
+          head=$(git rev-parse --verify "refs/remotes/origin/$BRANCH^{commit}")
+          nightly_authors=$(git log --format=%ae --fixed-strings \
+            --grep='Nightly improvement verified with mix check.' "HEAD..$head")
+          if grep -Fxq '219766164+opencode-agent[bot]@users.noreply.github.com' <<< "$nightly_authors"; then
+            echo "::error::Privileged setup is unavailable for unmerged nightly code."
+            exit 1
+          fi
+          echo "head=$head" >> "$GITHUB_OUTPUT"
       - uses: ftes/ci/opencode-install@41939eef91514e8ac6b33a1d6e7923edc42f4628 # v1.0.14
       - id: auth
         uses: ftes/ci/opencode-auth@41939eef91514e8ac6b33a1d6e7923edc42f4628 # v1.0.14
@@ -85,9 +102,10 @@ jobs:
         env:
           IS_PR: ${{ needs.gate.outputs.pr }}
           BRANCH: ${{ needs.gate.outputs.branch }}
+          HEAD: ${{ steps.target.outputs.head }}
         run: |
           if [[ "$IS_PR" == true ]]; then
-            git switch --detach "origin/$BRANCH"
+            git switch --detach "$HEAD"
           else
             git switch -c "$BRANCH"
           fi
