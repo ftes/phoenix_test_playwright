@@ -44,15 +44,19 @@ jobs:
           )
           echo "area=${areas[$((10#$(date -u +%j) % ${#areas[@]}))]}" >> "$GITHUB_OUTPUT"
       - id: select
-        uses: ftes/ci/opencode-nightly@f28afe55c1a7645c90a1f3adea6490eb34a4680e # v1.0.19
+        uses: ftes/ci/opencode-nightly@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
         with:
           phase: select
           focus: ${{ steps.focus.outputs.area }}
+      - name: Build the trusted Mix formatter
+        if: steps.select.outputs.eligible == 'true'
+        run: docker build -f .github/nightly-formatter.Dockerfile -t nightly-formatter .
       - id: infer
         if: steps.select.outputs.eligible == 'true'
-        uses: ftes/ci/opencode-nightly@f28afe55c1a7645c90a1f3adea6490eb34a4680e # v1.0.19
+        uses: ftes/ci/opencode-nightly@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
         with:
           phase: infer
+          editor-tools: "true"
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
           claude-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       - id: upload
@@ -102,7 +106,7 @@ jobs:
           artifact-ids: ${{ needs.infer.outputs.artifact }}
           path: ${{ runner.temp }}/proposal
       - id: normalize
-        uses: ftes/ci/opencode-nightly@f28afe55c1a7645c90a1f3adea6490eb34a4680e # v1.0.19
+        uses: ftes/ci/opencode-nightly@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
         with:
           phase: normalize
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
@@ -119,7 +123,7 @@ jobs:
         run: mix setup
       - name: Check the sealed candidate
         if: steps.seal.outputs.artifact-id != ''
-        uses: ftes/ci/opencode-nightly@f28afe55c1a7645c90a1f3adea6490eb34a4680e # v1.0.19
+        uses: ftes/ci/opencode-nightly@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
         with:
           phase: verify
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
@@ -141,7 +145,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.verify.outputs.artifact }}
           path: ${{ runner.temp }}/normalized
-      - uses: ftes/ci/opencode-nightly@f28afe55c1a7645c90a1f3adea6490eb34a4680e # v1.0.19
+      - uses: ftes/ci/opencode-nightly@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
         with:
           phase: publish
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
