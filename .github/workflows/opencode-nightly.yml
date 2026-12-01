@@ -17,6 +17,7 @@ env:
 jobs:
   infer:
     env:
+      EDITOR_PHASE: infer
       MIX_ENV: test
     if: >-
       github.repository == 'ftes/phoenix_test_playwright' &&
@@ -28,6 +29,7 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
+      focus: ${{ steps.focus.outputs.area }}
       artifact: ${{ steps.upload.outputs.artifact-id }}
     steps: &editor_steps
       - &checkout
@@ -37,6 +39,7 @@ jobs:
           persist-credentials: false
       - name: Pick tonight's focus
         id: focus
+        if: env.EDITOR_PHASE == 'infer'
         run: |
           areas=(
             "the public API (lib/phoenix_test/playwright.ex)"
@@ -49,7 +52,7 @@ jobs:
         uses: ftes/ci/opencode-nightly@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
         with:
           phase: select
-          focus: ${{ steps.focus.outputs.area }}
+          focus: ${{ env.ORIGINAL_FOCUS || steps.focus.outputs.area }}
       - name: Set up the trusted Mix formatter
         if: steps.select.outputs.eligible == 'true'
         uses: ftes/ci/setup@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
@@ -57,7 +60,7 @@ jobs:
           cache: "false"
       # Only the repair job receives a sealed proposal from a rejected check.
       - name: Download the rejected proposal
-        if: github.job == 'repair' && steps.select.outputs.eligible == 'true'
+        if: env.FAILED_ARTIFACT != '' && steps.select.outputs.eligible == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ env.FAILED_ARTIFACT }}
@@ -66,7 +69,7 @@ jobs:
         if: steps.select.outputs.eligible == 'true'
         uses: ftes/ci/opencode-nightly@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
         with:
-          phase: ${{ github.job == 'repair' && 'repair' || 'infer' }}
+          phase: ${{ env.EDITOR_PHASE }}
           repair-diagnostic: ${{ env.CHECK_DIAGNOSTIC }}
           editor-tools: mise
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
@@ -91,6 +94,7 @@ jobs:
     permissions:
       contents: read
     env:
+      CAPTURE_DIAGNOSTIC: "true"
       PROPOSAL_ARTIFACT: ${{ needs.infer.outputs.artifact }}
       MIX_ENV: test
     services: &check_services
@@ -139,12 +143,12 @@ jobs:
         run: mix setup
       - name: Check the sealed candidate
         id: check
-        continue-on-error: ${{ github.job == 'verify' }}
+        continue-on-error: ${{ env.CAPTURE_DIAGNOSTIC == 'true' }}
         if: steps.seal.outputs.artifact-id != ''
         uses: ftes/ci/opencode-nightly@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
         with:
           phase: verify
-          capture-diagnostic: ${{ github.job == 'verify' }}
+          capture-diagnostic: ${{ env.CAPTURE_DIAGNOSTIC == 'true' }}
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
           sealed-tree: ${{ steps.normalize.outputs.tree }}
       - name: Stop if verification failed without a repair diagnostic
@@ -152,7 +156,7 @@ jobs:
         run: exit 1
 
   repair:
-    needs: verify
+    needs: [infer, verify]
     if: needs.verify.outputs.failed_artifact != '' && needs.verify.outputs.diagnostic != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -161,6 +165,8 @@ jobs:
       pull-requests: read
     env:
       MIX_ENV: test
+      EDITOR_PHASE: repair
+      ORIGINAL_FOCUS: ${{ needs.infer.outputs.focus }}
       FAILED_ARTIFACT: ${{ needs.verify.outputs.failed_artifact }}
       CHECK_DIAGNOSTIC: ${{ needs.verify.outputs.diagnostic }}
     outputs:
@@ -177,6 +183,7 @@ jobs:
     permissions:
       contents: read
     env:
+      CAPTURE_DIAGNOSTIC: "false"
       PROPOSAL_ARTIFACT: ${{ needs.repair.outputs.artifact }}
       MIX_ENV: test
     services: *check_services
