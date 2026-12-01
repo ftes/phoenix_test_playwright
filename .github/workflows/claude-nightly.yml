@@ -44,7 +44,7 @@ jobs:
           )
           echo "area=${areas[$((10#$(date -u +%j) % ${#areas[@]}))]}" >> "$GITHUB_OUTPUT"
       - id: select
-        uses: ftes/ci/opencode-nightly@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+        uses: ftes/ci/opencode-nightly@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
         with:
           phase: select
           focus: ${{ steps.focus.outputs.area }}
@@ -53,7 +53,7 @@ jobs:
         run: docker build -f .github/nightly-formatter.Dockerfile -t nightly-formatter .
       - id: infer
         if: steps.select.outputs.eligible == 'true'
-        uses: ftes/ci/opencode-nightly@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+        uses: ftes/ci/opencode-nightly@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
         with:
           phase: infer
           editor-tools: "true"
@@ -98,7 +98,7 @@ jobs:
       artifact: ${{ steps.seal.outputs.artifact-id }}
     steps:
       - *checkout
-      - uses: ftes/ci/setup@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+      - uses: ftes/ci/setup@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
         with:
           cache: "false"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -106,7 +106,7 @@ jobs:
           artifact-ids: ${{ needs.infer.outputs.artifact }}
           path: ${{ runner.temp }}/proposal
       - id: normalize
-        uses: ftes/ci/opencode-nightly@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+        uses: ftes/ci/opencode-nightly@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
         with:
           phase: normalize
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
@@ -123,7 +123,7 @@ jobs:
         run: mix setup
       - name: Check the sealed candidate
         if: steps.seal.outputs.artifact-id != ''
-        uses: ftes/ci/opencode-nightly@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+        uses: ftes/ci/opencode-nightly@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
         with:
           phase: verify
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
@@ -145,7 +145,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.verify.outputs.artifact }}
           path: ${{ runner.temp }}/normalized
-      - uses: ftes/ci/opencode-nightly@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+      - uses: ftes/ci/opencode-nightly@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
         with:
           phase: publish
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
