@@ -38,12 +38,12 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Dismiss superseded verdicts
-        uses: ftes/ci/opencode@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+        uses: ftes/ci/opencode@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
         with:
           mode: reconcile-reviews
-      - uses: ftes/ci/opencode-install@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+      - uses: ftes/ci/opencode-install@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
       - id: auth
-        uses: ftes/ci/opencode-auth@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+        uses: ftes/ci/opencode-auth@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
         with:
           client-id: ${{ vars.OPENCODE_CLIENT_ID }}
       - name: Select the review checkout
@@ -70,13 +70,13 @@ jobs:
       - name: Set up toolchain and deps
         if: steps.checkout.outputs.diff-only != 'true'
         continue-on-error: true
-        uses: ftes/ci/setup@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+        uses: ftes/ci/setup@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
       - name: Fetch Playwright source
         if: steps.checkout.outputs.diff-only != 'true'
         continue-on-error: true
         run: mix phoenix_test_playwright.playwright_source
       - name: Review and publish
-        uses: ftes/ci/opencode@21efd0ad436427deae20681a57eec9787014f831 # v1.0.20
+        uses: ftes/ci/opencode@1e9e77e2fba23989bc71e869e8e22f9a28eed3be # v1.0.22
         with:
           mode: review
           model-token: ${{ steps.auth.outputs.token }}
