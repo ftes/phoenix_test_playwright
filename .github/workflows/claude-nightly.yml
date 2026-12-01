@@ -57,7 +57,7 @@ jobs:
           cache: "false"
       - id: infer
         if: steps.select.outputs.eligible == 'true'
-        uses: ftes/ci/opencode-nightly@216695d0c0035ee75609cc104925b34aa45f67d4 # ftes/ci#31 (pending release)
+        uses: ftes/ci/opencode-nightly@166cc445ee65cad8e1c76901b2c5a1c10615d66e # v1.0.23
         with:
           phase: infer
           editor-tools: mise
