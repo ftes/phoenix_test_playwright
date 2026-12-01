@@ -36,7 +36,7 @@ jobs:
       branch: ${{ steps.gate.outputs.branch }}
     steps:
       - id: gate
-        uses: ftes/ci/opencode@99664b52d50377eb84bf6dad01f7dd381dafac1f # v1.0.25
+        uses: ftes/ci/opencode@f08c12b8524b3d47190a07cefb48a39f98b40338 # v1.0.27
         with:
           mode: gate
 
@@ -93,11 +93,12 @@ jobs:
             exit 1
           fi
           echo "head=$head" >> "$GITHUB_OUTPUT"
-      - uses: ftes/ci/opencode-install@99664b52d50377eb84bf6dad01f7dd381dafac1f # v1.0.25
+      - uses: ftes/ci/opencode-install@f08c12b8524b3d47190a07cefb48a39f98b40338 # v1.0.27
       - id: auth
-        uses: ftes/ci/opencode-auth@99664b52d50377eb84bf6dad01f7dd381dafac1f # v1.0.25
+        uses: ftes/ci/opencode-auth@f08c12b8524b3d47190a07cefb48a39f98b40338 # v1.0.27
         with:
           client-id: ${{ vars.OPENCODE_CLIENT_ID }}
+          model: ${{ vars.OPENCODE_MODEL }}
       - name: Switch to the authorized worktree
         env:
           IS_PR: ${{ needs.gate.outputs.pr }}
@@ -111,7 +112,7 @@ jobs:
           fi
       - name: Set up toolchain and deps
         continue-on-error: true
-        uses: ftes/ci/setup@99664b52d50377eb84bf6dad01f7dd381dafac1f # v1.0.25
+        uses: ftes/ci/setup@f08c12b8524b3d47190a07cefb48a39f98b40338 # v1.0.27
       - name: Restore the committed lockfile before running the command
         run: |
           if git cat-file -e HEAD:mix.lock 2>/dev/null; then
@@ -123,10 +124,12 @@ jobs:
         continue-on-error: true
         run: mix phoenix_test_playwright.playwright_source
       - name: Run command and publish
-        uses: ftes/ci/opencode@99664b52d50377eb84bf6dad01f7dd381dafac1f # v1.0.25
+        uses: ftes/ci/opencode@f08c12b8524b3d47190a07cefb48a39f98b40338 # v1.0.27
         with:
           mode: command
           branch: ${{ needs.gate.outputs.branch }}
+          model: ${{ vars.OPENCODE_MODEL }}
+          claude-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           model-token: ${{ steps.auth.outputs.token }}
           guidance: |
             Check Playwright behavior against the pinned upstream sources in `tmp/playwright-*`.
