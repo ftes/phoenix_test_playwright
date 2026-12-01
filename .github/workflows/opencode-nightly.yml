@@ -46,18 +46,18 @@ jobs:
           )
           echo "area=${areas[$((10#$(date -u +%j) % ${#areas[@]}))]}" >> "$GITHUB_OUTPUT"
       - id: select
-        uses: ftes/ci/opencode-nightly@166cc445ee65cad8e1c76901b2c5a1c10615d66e # v1.0.23
+        uses: ftes/ci/opencode-nightly@793a6f01a90d9d2dfe27bc4bd9810e999c31ae68 # v1.0.24
         with:
           phase: select
           focus: ${{ steps.focus.outputs.area }}
       - name: Set up the trusted Mix formatter
         if: steps.select.outputs.eligible == 'true'
-        uses: ftes/ci/setup@166cc445ee65cad8e1c76901b2c5a1c10615d66e # v1.0.23
+        uses: ftes/ci/setup@793a6f01a90d9d2dfe27bc4bd9810e999c31ae68 # v1.0.24
         with:
           cache: "false"
       - id: infer
         if: steps.select.outputs.eligible == 'true'
-        uses: ftes/ci/opencode-nightly@166cc445ee65cad8e1c76901b2c5a1c10615d66e # v1.0.23
+        uses: ftes/ci/opencode-nightly@793a6f01a90d9d2dfe27bc4bd9810e999c31ae68 # v1.0.24
         with:
           phase: infer
           editor-tools: mise
@@ -102,7 +102,7 @@ jobs:
       artifact: ${{ steps.seal.outputs.artifact-id }}
     steps:
       - *checkout
-      - uses: ftes/ci/setup@166cc445ee65cad8e1c76901b2c5a1c10615d66e # v1.0.23
+      - uses: ftes/ci/setup@793a6f01a90d9d2dfe27bc4bd9810e999c31ae68 # v1.0.24
         with:
           cache: "false"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -110,7 +110,7 @@ jobs:
           artifact-ids: ${{ needs.infer.outputs.artifact }}
           path: ${{ runner.temp }}/proposal
       - id: normalize
-        uses: ftes/ci/opencode-nightly@166cc445ee65cad8e1c76901b2c5a1c10615d66e # v1.0.23
+        uses: ftes/ci/opencode-nightly@793a6f01a90d9d2dfe27bc4bd9810e999c31ae68 # v1.0.24
         with:
           phase: normalize
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
@@ -127,7 +127,7 @@ jobs:
         run: mix setup
       - name: Check the sealed candidate
         if: steps.seal.outputs.artifact-id != ''
-        uses: ftes/ci/opencode-nightly@166cc445ee65cad8e1c76901b2c5a1c10615d66e # v1.0.23
+        uses: ftes/ci/opencode-nightly@793a6f01a90d9d2dfe27bc4bd9810e999c31ae68 # v1.0.24
         with:
           phase: verify
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
@@ -149,7 +149,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.verify.outputs.artifact }}
           path: ${{ runner.temp }}/normalized
-      - uses: ftes/ci/opencode-nightly@166cc445ee65cad8e1c76901b2c5a1c10615d66e # v1.0.23
+      - uses: ftes/ci/opencode-nightly@793a6f01a90d9d2dfe27bc4bd9810e999c31ae68 # v1.0.24
         with:
           phase: publish
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
