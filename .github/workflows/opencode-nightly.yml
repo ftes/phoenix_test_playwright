@@ -30,7 +30,7 @@ jobs:
       pull-requests: read
     outputs:
       focus: ${{ steps.focus.outputs.area }}
-      artifact: ${{ steps.upload.outputs.artifact-id }}
+      artifact: ${{ steps.infer.outputs.artifact-id }}
     steps: &editor_steps
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,7 +49,7 @@ jobs:
           )
           echo "area=${areas[$((10#$(date -u +%j) % ${#areas[@]}))]}" >> "$GITHUB_OUTPUT"
       - id: select
-        uses: ftes/ci/opencode-nightly@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
+        uses: ftes/ci/opencode-nightly@b273ec2bd0ab689209228706dcedac13c769788c # ftes/ci#43
         with:
           phase: select
           focus: ${{ env.ORIGINAL_FOCUS || steps.focus.outputs.area }}
@@ -58,36 +58,19 @@ jobs:
         uses: ftes/ci/setup@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
         with:
           cache: "false"
-      # Only the repair job receives a sealed proposal from a rejected check.
-      - name: Download the rejected proposal
-        if: env.FAILED_ARTIFACT != '' && steps.select.outputs.eligible == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ env.FAILED_ARTIFACT }}
-          path: ${{ runner.temp }}/failed
       - id: infer
-        if: steps.select.outputs.eligible == 'true'
-        uses: ftes/ci/opencode-nightly@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
+        if: env.EDITOR_PHASE == 'repair' || steps.select.outputs.eligible == 'true'
+        uses: ftes/ci/opencode-nightly@b273ec2bd0ab689209228706dcedac13c769788c # ftes/ci#43
         with:
           phase: ${{ env.EDITOR_PHASE }}
+          manage-artifacts: "true"
+          eligible: ${{ steps.select.outputs.eligible }}
+          artifact-id: ${{ env.FAILED_ARTIFACT }}
           repair-diagnostic: ${{ env.CHECK_DIAGNOSTIC }}
           editor-tools: mise
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
           model: ${{ vars.OPENCODE_MODEL }}
           claude-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-      - id: upload
-        if: steps.infer.outputs.proposed == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: nightly-proposal-${{ github.job }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/proposal.json
-          if-no-files-found: error
-          retention-days: 1
-      - name: Require a repair proposal
-        if: env.EDITOR_PHASE == 'repair' && steps.upload.outputs.artifact-id == ''
-        run: |
-          echo '::error::Rejected nightly edit was not repaired.'
-          exit 1
 
   verify:
     needs: infer
@@ -118,52 +101,36 @@ jobs:
           --health-retries 5
     outputs: &check_outputs
       tree: ${{ steps.normalize.outputs.tree }}
-      artifact: ${{ steps.check.outcome == 'success' && steps.seal.outputs.artifact-id || '' }}
-      failed_artifact: ${{ steps.check.outcome == 'failure' && steps.seal.outputs.artifact-id || '' }}
+      artifact: ${{ steps.check.outputs.verified-artifact }}
+      failed_artifact: ${{ steps.check.outputs.failed-artifact }}
       diagnostic: ${{ steps.check.outputs.diagnostic }}
     steps: &check_steps
       - *checkout
       - uses: ftes/ci/setup@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
         with:
           cache: "false"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          artifact-ids: ${{ env.PROPOSAL_ARTIFACT }}
-          path: ${{ runner.temp }}/proposal
       - id: normalize
-        uses: ftes/ci/opencode-nightly@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
+        uses: ftes/ci/opencode-nightly@b273ec2bd0ab689209228706dcedac13c769788c # ftes/ci#43
         with:
           phase: normalize
+          manage-artifacts: "true"
+          artifact-id: ${{ env.PROPOSAL_ARTIFACT }}
+          rejected-tree: ${{ env.REJECTED_TREE }}
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
-      - name: Require a different repaired tree
-        if: env.REJECTED_TREE != '' && (steps.normalize.outputs.tree == '' || steps.normalize.outputs.tree == env.REJECTED_TREE)
-        run: |
-          echo '::error::Nightly repair did not produce a new candidate after formatting.'
-          exit 1
-      - id: seal
-        if: steps.normalize.outputs.tree != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: nightly-normalized-${{ github.job }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/normalized/proposal.json
-          if-no-files-found: error
-          retention-days: 1
       - name: Install browsers and prepare the test application
-        if: steps.seal.outputs.artifact-id != ''
+        if: steps.normalize.outputs.artifact-id != ''
         run: mix setup
       - name: Check the sealed candidate
         id: check
-        continue-on-error: ${{ env.CAPTURE_DIAGNOSTIC == 'true' }}
-        if: steps.seal.outputs.artifact-id != ''
-        uses: ftes/ci/opencode-nightly@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
+        if: steps.normalize.outputs.artifact-id != ''
+        uses: ftes/ci/opencode-nightly@b273ec2bd0ab689209228706dcedac13c769788c # ftes/ci#43
         with:
           phase: verify
-          capture-diagnostic: ${{ env.CAPTURE_DIAGNOSTIC == 'true' }}
+          manage-artifacts: "true"
+          artifact-id: ${{ steps.normalize.outputs.artifact-id }}
+          capture-diagnostic: ${{ env.CAPTURE_DIAGNOSTIC }}
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
           sealed-tree: ${{ steps.normalize.outputs.tree }}
-      - name: Stop if verification failed without a repair diagnostic
-        if: steps.check.outcome == 'failure' && steps.check.outputs.diagnostic == ''
-        run: exit 1
 
   repair:
     needs: [infer, verify]
@@ -180,7 +147,7 @@ jobs:
       FAILED_ARTIFACT: ${{ needs.verify.outputs.failed_artifact }}
       CHECK_DIAGNOSTIC: ${{ needs.verify.outputs.diagnostic }}
     outputs:
-      artifact: ${{ steps.upload.outputs.artifact-id }}
+      artifact: ${{ steps.infer.outputs.artifact-id }}
     steps: *editor_steps
 
   recheck:
@@ -220,7 +187,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.recheck.outputs.artifact || needs.verify.outputs.artifact }}
           path: ${{ runner.temp }}/normalized
-      - uses: ftes/ci/opencode-nightly@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
+      - uses: ftes/ci/opencode-nightly@b273ec2bd0ab689209228706dcedac13c769788c # ftes/ci#43
         with:
           phase: publish
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
