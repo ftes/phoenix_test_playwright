@@ -83,6 +83,11 @@ jobs:
           path: ${{ runner.temp }}/proposal.json
           if-no-files-found: error
           retention-days: 1
+      - name: Require a repair proposal
+        if: env.EDITOR_PHASE == 'repair' && steps.upload.outputs.artifact-id == ''
+        run: |
+          echo '::error::Rejected nightly edit was not repaired.'
+          exit 1
 
   verify:
     needs: infer
@@ -154,6 +159,11 @@ jobs:
       - name: Stop if verification failed without a repair diagnostic
         if: steps.check.outcome == 'failure' && steps.check.outputs.diagnostic == ''
         run: exit 1
+      - name: Require a sealed repair
+        if: env.CAPTURE_DIAGNOSTIC == 'false' && steps.seal.outputs.artifact-id == ''
+        run: |
+          echo '::error::No repaired edit remained after formatting.'
+          exit 1
 
   repair:
     needs: [infer, verify]
