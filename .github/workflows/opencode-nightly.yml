@@ -135,6 +135,11 @@ jobs:
         with:
           phase: normalize
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
+      - name: Require a different repaired tree
+        if: env.REJECTED_TREE != '' && (steps.normalize.outputs.tree == '' || steps.normalize.outputs.tree == env.REJECTED_TREE)
+        run: |
+          echo '::error::Nightly repair did not produce a new candidate after formatting.'
+          exit 1
       - id: seal
         if: steps.normalize.outputs.tree != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -159,11 +164,6 @@ jobs:
       - name: Stop if verification failed without a repair diagnostic
         if: steps.check.outcome == 'failure' && steps.check.outputs.diagnostic == ''
         run: exit 1
-      - name: Require a sealed repair
-        if: env.CAPTURE_DIAGNOSTIC == 'false' && steps.seal.outputs.artifact-id == ''
-        run: |
-          echo '::error::No repaired edit remained after formatting.'
-          exit 1
 
   repair:
     needs: [infer, verify]
@@ -184,7 +184,7 @@ jobs:
     steps: *editor_steps
 
   recheck:
-    needs: repair
+    needs: [verify, repair]
     if: needs.repair.outputs.artifact != ''
     runs-on: ${{ vars.RUNNER == 'github' && 'ubuntu-26.04' || 'ubicloud-standard-4-ubuntu-2604' }}
     timeout-minutes: 60
@@ -195,6 +195,7 @@ jobs:
     env:
       CAPTURE_DIAGNOSTIC: "false"
       PROPOSAL_ARTIFACT: ${{ needs.repair.outputs.artifact }}
+      REJECTED_TREE: ${{ needs.verify.outputs.tree }}
       MIX_ENV: test
     services: *check_services
     outputs: *check_outputs
