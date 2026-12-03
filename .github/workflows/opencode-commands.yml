@@ -36,7 +36,7 @@ jobs:
       branch: ${{ steps.gate.outputs.branch }}
     steps:
       - id: gate
-        uses: ftes/ci/opencode@1057b12ed41604b22deae46d11ddb22cf2d56b76 # v1.0.31
+        uses: ftes/ci/opencode@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
         with:
           mode: gate
 
@@ -93,9 +93,9 @@ jobs:
             exit 1
           fi
           echo "head=$head" >> "$GITHUB_OUTPUT"
-      - uses: ftes/ci/opencode-install@1057b12ed41604b22deae46d11ddb22cf2d56b76 # v1.0.31
+      - uses: ftes/ci/opencode-install@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
       - id: auth
-        uses: ftes/ci/opencode-auth@1057b12ed41604b22deae46d11ddb22cf2d56b76 # v1.0.31
+        uses: ftes/ci/opencode-auth@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
         with:
           client-id: ${{ vars.OPENCODE_CLIENT_ID }}
           model: ${{ vars.OPENCODE_MODEL }}
@@ -112,7 +112,7 @@ jobs:
           fi
       - name: Set up toolchain and deps
         continue-on-error: true
-        uses: ftes/ci/setup@1057b12ed41604b22deae46d11ddb22cf2d56b76 # v1.0.31
+        uses: ftes/ci/setup@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
       - name: Restore the committed lockfile before running the command
         run: |
           if git cat-file -e HEAD:mix.lock 2>/dev/null; then
@@ -124,7 +124,7 @@ jobs:
         continue-on-error: true
         run: mix phoenix_test_playwright.playwright_source
       - name: Run command and publish
-        uses: ftes/ci/opencode@1057b12ed41604b22deae46d11ddb22cf2d56b76 # v1.0.31
+        uses: ftes/ci/opencode@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
         with:
           mode: command
           branch: ${{ needs.gate.outputs.branch }}
