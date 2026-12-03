@@ -250,18 +250,12 @@ defmodule PhoenixTest.Playwright.Case do
       on_exit(fn -> stop_sandbox_owner(pid, config, context) end)
       repo
     rescue
+      # Already checked out (e.g. second new_session call in same test), or already shared
+      # (e.g. second new_session call in same async: false test).
       e in MatchError ->
-        case e do
-          %MatchError{term: {:error, {{:badmatch, {:already, :allowed}}, _}}} ->
-            # Already checked out (e.g. second new_session call in same test)
-            repo
-
-          %MatchError{term: {:error, {{:badmatch, :already_shared}, _}}} ->
-            # Already shared (e.g. second new_session call in same async: false test)
-            repo
-
-          _ ->
-            reraise e, __STACKTRACE__
+        case e.term do
+          {:error, {{:badmatch, reason}, _}} when reason in [{:already, :allowed}, :already_shared] -> repo
+          _ -> reraise e, __STACKTRACE__
         end
     end
 
