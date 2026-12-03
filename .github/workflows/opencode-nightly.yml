@@ -55,7 +55,7 @@ jobs:
           focus: ${{ env.ORIGINAL_FOCUS || steps.focus.outputs.area }}
       - name: Set up the trusted Mix formatter
         if: steps.select.outputs.eligible == 'true'
-        uses: ftes/ci/setup@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
+        uses: ftes/ci/setup@1057b12ed41604b22deae46d11ddb22cf2d56b76 # v1.0.31
         with:
           cache: "false"
       - id: infer
@@ -106,7 +106,7 @@ jobs:
       diagnostic: ${{ steps.check.outputs.diagnostic }}
     steps: &check_steps
       - *checkout
-      - uses: ftes/ci/setup@3435b714812dfa35aedf520be527f50adf2ad4b9 # v1.0.30
+      - uses: ftes/ci/setup@1057b12ed41604b22deae46d11ddb22cf2d56b76 # v1.0.31
         with:
           cache: "false"
       - id: normalize
