@@ -88,9 +88,10 @@ defmodule PhoenixTest.Playwright.Selector do
   @doc """
   Narrows `left` to elements that contain a match for `right`.
 
-  `right` must not be `:none`.
+  Returns `left` if `right` is `:none`.
   """
   @spec has(t(), t()) :: t()
+  def has(left, :none), do: left
   def has(left, right), do: concat(left, "internal:has=#{JSON.encode!(right)}")
 
   @doc """

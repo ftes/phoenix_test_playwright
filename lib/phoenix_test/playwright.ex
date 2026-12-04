@@ -684,7 +684,7 @@ defmodule PhoenixTest.Playwright do
       |> Selector.concat(assertion_position(opts[:at]))
       |> Selector.and(Selector.label(opts[:label], opts))
       |> Selector.and(checked_selector(opts[:checked]))
-      |> selector_has(selected_selector(opts[:selected]))
+      |> Selector.has(selected_selector(opts[:selected]))
       |> Selector.concat(Selector.text(opts[:text], opts))
       |> Selector.concat(Selector.value(opts[:value]))
       |> Selector.visible()
@@ -756,9 +756,6 @@ defmodule PhoenixTest.Playwright do
     |> Selector.css()
     |> Selector.concat(Selector.text(selected, exact: true))
   end
-
-  defp selector_has(selector, :none), do: selector
-  defp selector_has(selector, has_selector), do: Selector.has(selector, has_selector)
 
   @doc false
   def assert_download(%{page: page} = conn, filename_or_fun) do
