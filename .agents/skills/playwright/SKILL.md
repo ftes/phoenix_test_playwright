@@ -21,5 +21,8 @@ mix usage_rules.search_docs "search term" -p playwright
 ## Available Mix Tasks
 
 - `mix playwright.cli` - Runs the Playwright CLI (show-trace, install --with-deps, codegen, ...)
-- `mix playwright.install` - Installs the Playwright driver (Node + playwright-core) and browsers
+- `mix playwright.codegen` - Records browser actions as Elixir code (Playwright's codegen)
+- `mix playwright.install` - Installs the Playwright driver and browsers
+- `mix playwright.merge_reports` - Merges the reports of mix test --partitions runs into one HTML or JSON report
+- `mix playwright.show_report` - Serves an HTML report of Playwright.Test.HTMLFormatter and opens it
 <!-- usage-rules-skill-end -->
