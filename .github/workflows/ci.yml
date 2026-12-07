@@ -258,7 +258,7 @@ jobs:
           if [[ "${ImageOS:-}" =~ ^ubuntu([0-9]{2})$ ]]; then echo "MISE_ERLANG_PRECOMPILED_OS=ubuntu-${BASH_REMATCH[1]}.04" >> "$GITHUB_ENV"; fi
       # Not ftes/ci/setup, and no mise cache: a publishing job restores nothing another run saved.
       - name: Setup languages
-        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           cache: false
       # Before publishing, so a wrong tag or a missing changelog entry stages nothing on Hex.
