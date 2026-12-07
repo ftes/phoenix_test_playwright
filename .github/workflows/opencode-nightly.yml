@@ -23,7 +23,7 @@ jobs:
       github.repository == 'ftes/phoenix_test_playwright' &&
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
       (github.event_name == 'schedule' || github.actor == github.triggering_actor)
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:
       contents: read
@@ -135,7 +135,7 @@ jobs:
   repair:
     needs: [infer, verify]
     if: needs.verify.outputs.failed_artifact != '' && needs.verify.outputs.diagnostic != ''
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:
       contents: read
@@ -175,7 +175,7 @@ jobs:
       !cancelled() &&
       ((needs.verify.result == 'success' && needs.verify.outputs.artifact != '') ||
        (needs.recheck.result == 'success' && needs.recheck.outputs.artifact != ''))
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
       contents: read
