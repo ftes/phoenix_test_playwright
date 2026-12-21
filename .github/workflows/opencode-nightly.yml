@@ -49,18 +49,18 @@ jobs:
           )
           echo "area=${areas[$((10#$(date -u +%j) % ${#areas[@]}))]}" >> "$GITHUB_OUTPUT"
       - id: select
-        uses: ftes/ci/opencode-nightly@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
+        uses: ftes/ci/opencode-nightly@04f526bd785defc130a611622b437f88ef70b7c7 # v1.0.33
         with:
           phase: select
           focus: ${{ env.ORIGINAL_FOCUS || steps.focus.outputs.area }}
       - name: Set up the trusted Mix formatter
         if: steps.select.outputs.eligible == 'true'
-        uses: ftes/ci/setup@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
+        uses: ftes/ci/setup@04f526bd785defc130a611622b437f88ef70b7c7 # v1.0.33
         with:
           cache: "false"
       - id: infer
         if: env.EDITOR_PHASE == 'repair' || steps.select.outputs.eligible == 'true'
-        uses: ftes/ci/opencode-nightly@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
+        uses: ftes/ci/opencode-nightly@04f526bd785defc130a611622b437f88ef70b7c7 # v1.0.33
         with:
           phase: ${{ env.EDITOR_PHASE }}
           manage-artifacts: "true"
@@ -106,11 +106,11 @@ jobs:
       diagnostic: ${{ steps.check.outputs.diagnostic }}
     steps: &check_steps
       - *checkout
-      - uses: ftes/ci/setup@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
+      - uses: ftes/ci/setup@04f526bd785defc130a611622b437f88ef70b7c7 # v1.0.33
         with:
           cache: "false"
       - id: normalize
-        uses: ftes/ci/opencode-nightly@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
+        uses: ftes/ci/opencode-nightly@04f526bd785defc130a611622b437f88ef70b7c7 # v1.0.33
         with:
           phase: normalize
           manage-artifacts: "true"
@@ -123,7 +123,7 @@ jobs:
       - name: Check the sealed candidate
         id: check
         if: steps.normalize.outputs.artifact-id != ''
-        uses: ftes/ci/opencode-nightly@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
+        uses: ftes/ci/opencode-nightly@04f526bd785defc130a611622b437f88ef70b7c7 # v1.0.33
         with:
           phase: verify
           manage-artifacts: "true"
@@ -187,7 +187,7 @@ jobs:
         with:
           artifact-ids: ${{ needs.recheck.outputs.artifact || needs.verify.outputs.artifact }}
           path: ${{ runner.temp }}/normalized
-      - uses: ftes/ci/opencode-nightly@30be53bd945671737c9b28eedb39887a853046c8 # v1.0.32
+      - uses: ftes/ci/opencode-nightly@04f526bd785defc130a611622b437f88ef70b7c7 # v1.0.33
         with:
           phase: publish
           exclude: ${{ env.NIGHTLY_EXCLUSIONS }}
